@@ -1,0 +1,216 @@
+(() => {
+  const ID = '__fakevirus';
+  let timers = [], keyFn = null, audio = null;
+
+  const css = `
+#${ID}{position:fixed;inset:0;z-index:2147483647;font-family:Roboto,"Google Sans",system-ui,Arial,sans-serif;color:#e8eaed;pointer-events:none;user-select:none}
+#${ID} *{box-sizing:border-box}
+#${ID} .win{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(940px,96vw);max-height:96vh;background:#1a1b1e;border-radius:12px;overflow:hidden;
+ box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(217,48,37,.7),0 0 46px rgba(217,48,37,.28);animation:fvglow 2s ease-in-out infinite}
+@keyframes fvglow{50%{box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,80,66,1),0 0 70px rgba(217,48,37,.5)}}
+#${ID} .win.shake{animation:fvshake .4s}
+@keyframes fvshake{20%,60%{translate:-9px 0}40%,80%{translate:9px 0}}
+#${ID} .tb{height:42px;background:#25262a;display:flex;align-items:center;padding:0 14px;gap:10px;font-size:13px;color:#c4c7cc;cursor:move;border-bottom:1px solid #000}
+#${ID} .tb svg{flex:none}
+#${ID} .tb .wb{margin-left:auto;display:flex;gap:20px;color:#9aa0a6;font-size:15px}
+#${ID} .alert{position:relative;overflow:hidden;background:linear-gradient(90deg,#8f1d17,#d93025 40%,#b3261e);padding:11px 20px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;color:#fff;letter-spacing:.2px}
+#${ID} .alert:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px);animation:fvstripe 1.2s linear infinite}
+@keyframes fvstripe{to{background-position:56px 0}}
+#${ID} .alert .ic{width:22px;height:22px;animation:fvpulse 1s ease-in-out infinite;z-index:1}
+@keyframes fvpulse{50%{transform:scale(1.25)}}
+#${ID} .alert span{z-index:1}
+#${ID} .chip{margin-left:auto;z-index:1;background:#fff;color:#b3261e;font-weight:700;font-size:11.5px;letter-spacing:1px;border-radius:12px;padding:4px 12px}
+#${ID} .bd{display:flex}
+#${ID} .side{width:250px;flex:none;background:#151618;border-right:1px solid #2a2b2f;padding:18px 18px 16px}
+#${ID} .side h3,#${ID} .main h3{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:1.3px;color:#80868b;text-transform:uppercase}
+#${ID} .gauge{position:relative;width:170px;margin:0 auto 4px}
+#${ID} .gauge .n{position:absolute;left:0;right:0;bottom:2px;text-align:center}
+#${ID} .gauge .n b{font-size:38px;font-weight:500;color:#f28b82;line-height:1}
+#${ID} .gauge .n div{font-size:11px;letter-spacing:2px;color:#f28b82;font-weight:700;margin-top:2px}
+#${ID} .kv{margin:14px 0 16px;font-size:12.5px}
+#${ID} .kv div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #232427;color:#9aa0a6}
+#${ID} .kv b{font-weight:500;color:#e8eaed}#${ID} .kv .r{color:#f28b82}#${ID} .kv .y{color:#fdd663}
+#${ID} .spark{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:6px}
+#${ID} .spark i{flex:1;background:linear-gradient(#f28b82,#b3261e);border-radius:1px;min-height:2px;transition:height .35s}
+#${ID} .sl{display:flex;justify-content:space-between;font-size:11px;color:#80868b;margin-top:4px}
+#${ID} .main{flex:1;min-width:0;padding:18px 24px 14px}
+#${ID} h1{margin:0 0 6px;font-size:24px;font-weight:500;color:#f28b82}
+#${ID} p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:#bdc1c6}
+#${ID} .bar{height:7px;background:#34363a;border-radius:4px;overflow:hidden;margin:4px 0 4px}
+#${ID} .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8ab4f8,#669df6);transition:width .5s}
+#${ID} .meta{display:flex;justify-content:space-between;font-size:12px;color:#9aa0a6;margin-bottom:12px}
+#${ID} .meta .t{color:#f28b82;font-weight:500}
+#${ID} table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px}
+#${ID} th{text-align:left;font-size:10.5px;letter-spacing:1px;color:#80868b;font-weight:700;padding:6px 8px;border-bottom:1px solid #34363a;text-transform:uppercase}
+#${ID} td{padding:8px;border-bottom:1px solid #26272b;color:#e8eaed}
+#${ID} tr.new{animation:fvrow .5s}
+@keyframes fvrow{from{background:rgba(217,48,37,.35)}}
+#${ID} .sev{font-size:10.5px;font-weight:700;letter-spacing:.8px;border-radius:4px;padding:2px 7px}
+#${ID} .sev.c{background:rgba(217,48,37,.2);color:#f28b82}#${ID} .sev.h{background:rgba(253,214,99,.16);color:#fdd663}
+#${ID} .act{color:#f28b82}#${ID} .act:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#f28b82;margin-right:6px;animation:fvpulse 1s infinite}
+#${ID} .risk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#${ID} .risk span{font-size:12px;border:1px solid #5c2724;background:rgba(217,48,37,.1);color:#f6aea9;border-radius:14px;padding:4px 11px}
+#${ID} .log{height:104px;background:#0f0f10;border:1px solid #2e3034;border-radius:8px;padding:8px 11px;font:11.5px/1.45 "Roboto Mono",ui-monospace,Consolas,monospace;color:#80868b;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#${ID} .log .w{color:#fdd663}#${ID} .log .e{color:#f28b82}
+#${ID} .ft{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:14px 24px;background:#151618;border-top:1px solid #2a2b2f}
+#${ID} .msg{margin-right:auto;font-size:12.5px;color:#fdd663}
+#${ID} button{font:500 14px Roboto,system-ui,sans-serif;border:0;border-radius:18px;padding:10px 24px;cursor:pointer}
+#${ID} .pri{background:#d93025;color:#fff}#${ID} .pri:disabled{opacity:.7;cursor:wait}
+#${ID} .sec{background:transparent;color:#8ab4f8;border:1px solid #5f6368}
+`;
+
+  const shield = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path fill="#d93025" d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5z"/><path fill="#fff" d="M11 7h2v7h-2zm0 9h2v2h-2z"/></svg>`;
+  const tri = '<svg class="ic" viewBox="0 0 24 24"><path fill="#fff" d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>';
+
+  const threats = [
+    ['Trojan.ChromeOS.Stealer.B', 'Trojan', 'c', 'CRITICAL', 'Active'],
+    ['Keylogger.Hook.X', 'Spyware', 'c', 'CRITICAL', 'Active'],
+    ['Rootkit.Boot.Dropper', 'Rootkit', 'c', 'CRITICAL', 'Active'],
+    ['Adware.WebInject.Gen', 'Adware', 'h', 'HIGH', 'Running'],
+  ];
+  const lines = [
+    ['', '[scan] /home/chronos/u-5c1f/Downloads'], ['', '[scan] /home/chronos/u-5c1f/MyFiles'], ['w', '[warn] unsigned extension loaded: ext_4f2a9c'],
+    ['', '[scan] /var/lib/devicesettings'], ['e', '[ALERT] Trojan.ChromeOS.Stealer.B  pid 4412'], ['', '[scan] /opt/google/chrome/extensions'],
+    ['w', '[warn] outbound connection 185.220.101.47:443'], ['e', '[ALERT] Keylogger.Hook.X  pid 6107'], ['', '[scan] /home/chronos/u-5c1f/Cache'],
+    ['w', '[warn] cookie store read by unknown process'], ['e', '[ALERT] Rootkit.Boot.Dropper  /boot/efi'], ['', '[scan] /run/imageloader'],
+    ['w', '[warn] verified boot hash mismatch'], ['e', '[ALERT] Adware.WebInject.Gen  pid 5021'], ['', '[isolate] restricting network access...'],
+  ];
+
+  function beep(f = 880, d = .18) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'square'; o.frequency.value = f; g.gain.value = .04;
+      o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+    } catch (e) {}
+  }
+
+  function close() {
+    timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); timers = [];
+    if (keyFn) { document.removeEventListener('keydown', keyFn, true); keyFn = null; }
+    const el = document.getElementById(ID); el && el.remove();
+    const st = document.getElementById(ID + 's'); st && st.remove();
+  }
+
+  function open() {
+    if (document.getElementById(ID)) close();
+    const st = document.createElement('style'); st.id = ID + 's'; st.textContent = css; document.head.appendChild(st);
+    const root = document.createElement('div'); root.id = ID;
+    root.innerHTML = `
+      <div class="win" id="${ID}w">
+        <div class="tb" id="${ID}h">${shield(18)}<span>Security Center &nbsp;&middot;&nbsp; Threat Protection</span><div class="wb"><span>&#8212;</span><span>&#9633;</span><span>&#10005;</span></div></div>
+        <div class="alert">${tri}<span>CRITICAL: Active threats detected on this device. Immediate action required.</span><div class="chip">SEVERE</div></div>
+        <div class="bd">
+          <div class="side">
+            <h3>Threat level</h3>
+            <div class="gauge">
+              <svg viewBox="0 0 140 82" width="170"><defs><linearGradient id="${ID}g" x1="0" x2="1"><stop offset="0" stop-color="#fdd663"/><stop offset="1" stop-color="#d93025"/></linearGradient></defs>
+                <path d="M10 72A60 60 0 0 1 130 72" fill="none" stroke="#2d2f33" stroke-width="11" stroke-linecap="round"/>
+                <path id="${ID}a" d="M10 72A60 60 0 0 1 130 72" fill="none" stroke="url(#${ID}g)" stroke-width="11" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" style="transition:stroke-dashoffset 3s ease-out"/></svg>
+              <div class="n"><b id="${ID}n">0</b><div>SEVERE</div></div>
+            </div>
+            <div class="kv">
+              <div>Device<b>Chromebook</b></div>
+              <div>ChromeOS<b>126.0.6478.222</b></div>
+              <div>Verified boot<b class="r">Failed</b></div>
+              <div>Firewall<b class="r">Bypassed</b></div>
+              <div>Sandbox<b class="r">Compromised</b></div>
+              <div>Outbound traffic<b class="y">Suspicious</b></div>
+              <div>Files scanned<b id="${ID}s2">0</b></div>
+            </div>
+            <h3>Outbound activity</h3>
+            <div class="spark" id="${ID}sp"></div>
+            <div class="sl"><span>0 KB/s</span><span id="${ID}kb">0 KB/s</span></div>
+          </div>
+          <div class="main">
+            <h1 id="${ID}h1">Scanning this device...</h1>
+            <p>Malicious software is running on this Chromebook. Your saved passwords, browsing history and Google account may be exposed. Remove all threats now to avoid account suspension and data loss.</p>
+            <div class="bar"><i id="${ID}b"></i></div>
+            <div class="meta"><span id="${ID}f">Scanning system files...</span><span class="t" id="${ID}p">0%</span></div>
+            <table><thead><tr><th>Threat</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead><tbody id="${ID}t"></tbody></table>
+            <h3>Data at risk</h3>
+            <div class="risk"><span>&#9888; Saved passwords</span><span>&#9888; Browser cookies</span><span>&#9888; Autofill &amp; payment info</span><span>&#9888; Google account</span></div>
+            <div class="log" id="${ID}l"></div>
+          </div>
+        </div>
+        <div class="ft"><div class="msg" id="${ID}m"></div><button class="sec" id="${ID}i">Ignore</button><button class="pri" id="${ID}r">Remove all threats</button></div>
+      </div>`;
+    document.body.appendChild(root);
+    const $ = (s) => document.getElementById(ID + s);
+
+    // gauge
+    setTimeout(() => { $('a').style.strokeDashoffset = 188.5 * (1 - 0.94); }, 50);
+    let g = 0; timers.push(setInterval(() => { g = Math.min(94, g + 2); $('n').textContent = g; }, 60));
+
+    // sparkline
+    const sp = $('sp'); for (let i = 0; i < 26; i++) sp.appendChild(document.createElement('i'));
+    timers.push(setInterval(() => {
+      const bars = sp.children; sp.appendChild(sp.firstChild);
+      const v = 20 + Math.random() * 80; sp.lastChild.style.height = v + '%';
+      $('kb').textContent = Math.round(v * 14) + ' KB/s';
+    }, 400));
+
+    // scan progress + threats + files counter
+    let pct = 0, shown = 0, files = 0;
+    timers.push(setInterval(() => {
+      files += Math.floor(120 + Math.random() * 420); $('s2').textContent = files.toLocaleString();
+      if (pct >= 100) return;
+      pct = Math.min(100, pct + 1 + Math.random() * 2.2);
+      $('b').style.width = pct + '%'; $('p').textContent = Math.floor(pct) + '%';
+      const want = pct > 80 ? 4 : pct > 55 ? 3 : pct > 30 ? 2 : pct > 10 ? 1 : 0;
+      while (shown < want) {
+        const t = threats[shown++]; const tr = document.createElement('tr'); tr.className = 'new';
+        tr.innerHTML = `<td>${t[0]}</td><td>${t[1]}</td><td><span class="sev ${t[2]}">${t[3]}</span></td><td class="act">${t[4]}</td>`;
+        $('t').appendChild(tr); $('h1').textContent = shown + (shown === 1 ? ' active threat detected' : ' active threats detected'); beep(660, .25);
+      }
+      if (pct >= 100) { $('f').textContent = 'Scan complete. 4 threats require immediate action.'; $('h1').textContent = '4 serious threats detected'; }
+    }, 600));
+
+    // log
+    let li = 0;
+    timers.push(setInterval(() => {
+      const [c, tx] = lines[li++ % lines.length];
+      const d = document.createElement('div'); if (c) d.className = c;
+      d.textContent = '0x' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0') + '  ' + tx;
+      const l = $('l'); l.appendChild(d); while (l.children.length > 7) l.firstChild.remove();
+    }, 650));
+
+    // buttons
+    $('r').onclick = () => {
+      const b = $('r'); if (b.disabled) return;
+      b.disabled = true; b.textContent = 'Removing...'; $('m').textContent = 'Attempting to quarantine threats...';
+      timers.push(setTimeout(() => {
+        b.disabled = false; b.textContent = 'Retry';
+        $('m').textContent = 'Removal failed (error 0x8007045D). Restart and retry as administrator.'; beep(300, .35);
+      }, 2200));
+    };
+    $('i').onclick = () => {
+      $('m').textContent = 'This action is blocked by your administrator.';
+      const w = $('w'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); beep(240, .3);
+      timers.push(setTimeout(() => w.classList.remove('shake'), 500));
+    };
+
+    // drag by title bar
+    const w = $('w'); let drag = null;
+    $('h').addEventListener('mousedown', (e) => {
+      const r = w.getBoundingClientRect(); drag = { dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2) }; e.preventDefault();
+    });
+    const mv = (e) => { if (drag) { w.style.left = e.clientX - drag.dx + 'px'; w.style.top = e.clientY - drag.dy + 'px'; } };
+    const up = () => { drag = null; };
+    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    const oldClose = close;
+
+    // exit: Esc x3
+    let esc = [];
+    keyFn = (e) => {
+      if (e.key === 'Escape') {
+        const n = Date.now(); esc = esc.filter((t) => n - t < 2000); esc.push(n);
+        if (esc.length >= 3) { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); close(); }
+      }
+    };
+    document.addEventListener('keydown', keyFn, true);
+    beep(880, .3);
+  }
+
+  open();
+})();
